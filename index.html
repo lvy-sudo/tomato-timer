@@ -27,7 +27,8 @@
   --input-bg: #fefaf7;
   --chip-bg: #f5f0eb;
   --chip-hover: #ebe4dc;
-  --shadow: 0 4px 24px rgba(0,0,0,0.06);
+  --shadow: 0 4px 12px rgba(0,0,0,0.1);
+  --shadow-hover: 0 8px 22px rgba(0,0,0,0.14);
   --shadow-lg: 0 12px 48px rgba(0,0,0,0.12);
   --radius: 20px;
   --radius-sm: 12px;
@@ -45,7 +46,8 @@
   --input-bg: #1e2a45;
   --chip-bg: #1e2a45;
   --chip-hover: #2a3a5a;
-  --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  --shadow: 0 4px 12px rgba(0,0,0,0.3);
+  --shadow-hover: 0 8px 24px rgba(0,0,0,0.42);
   --shadow-lg: 0 12px 48px rgba(0,0,0,0.5);
   --overlay: rgba(0,0,0,0.7);
 }
@@ -57,7 +59,8 @@ body {
   min-height: 100vh;
   display: flex;
   justify-content: center;
-  padding: 20px;
+  padding: 24px 20px;
+  overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -66,11 +69,96 @@ body {
 
 .app {
   width: 100%;
-  max-width: 440px;
+  max-width: 1080px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+  padding-bottom: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== Background pointer glow ===== */
+.ambient-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient-glow {
+  --glow-opacity: 0.72;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    rgba(229,83,61,0.42) 0%,
+    rgba(255,99,71,0.24) 26%,
+    rgba(255,99,71,0.1) 48%,
+    rgba(255,99,71,0) 72%
+  );
+  transition: opacity 0.2s ease;
+  will-change: transform, opacity;
+}
+.ambient-glow.active {
+  opacity: var(--glow-opacity);
+  transition-duration: 0.07s;
+}
+.ambient-glow.trail-one {
+  --glow-opacity: 0.38;
+  width: 170px;
+  height: 170px;
+  transition: transform 0.07s ease-out, opacity 0.2s ease;
+}
+.ambient-glow.trail-two {
+  --glow-opacity: 0.18;
+  width: 120px;
+  height: 120px;
+  transition: transform 0.11s ease-out, opacity 0.2s ease;
+}
+[data-theme="dark"] .ambient-glow {
+  background: radial-gradient(
+    circle,
+    rgba(255,99,71,0.42) 0%,
+    rgba(229,83,61,0.22) 28%,
+    rgba(229,83,61,0.08) 52%,
+    rgba(229,83,61,0) 74%
+  );
+}
+.ambient-particle {
+  position: fixed;
+  width: var(--particle-size, 5px);
+  height: var(--particle-size, 5px);
+  background: #e5533d;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 3px rgba(229,83,61,0.28));
+  pointer-events: none;
+  animation: crumb-away 0.45s ease-out forwards;
+  will-change: transform, opacity;
+}
+@keyframes crumb-away {
+  from {
+    opacity: 0.86;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--crumb-x), var(--crumb-y), 0) scale(0.12) rotate(var(--crumb-rotate));
+  }
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
+  grid-template-rows: auto auto;
   gap: 20px;
-  padding-bottom: 40px;
+  align-items: stretch;
 }
 
 /* ===== Header ===== */
@@ -284,14 +372,28 @@ body {
   background: var(--card);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: background 0.3s, box-shadow 0.3s;
+  transition: background 0.3s, box-shadow 0.25s;
+}
+.timer-card:hover, .task-card:hover, .stats-card:hover {
+  box-shadow: var(--shadow-hover);
 }
 .timer-card {
+  grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 580px;
   padding: 32px 24px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 18px;
+}
+.timer-kicker {
+  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
 }
 
 .mode-tabs {
@@ -338,28 +440,46 @@ body {
 }
 .ring-bg {
   fill: none;
-  stroke: var(--border);
-  stroke-width: 8;
-  transition: stroke 0.3s;
+  stroke: transparent;
+  stroke-width: 10;
 }
 .ring-progress {
   fill: none;
   stroke: var(--tomato);
-  stroke-width: 8;
+  stroke-width: 10;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.3s linear, stroke 0.3s;
+  transition: stroke-dashoffset 0.3s linear;
 }
-.ring-progress.break { stroke: var(--green); }
-.ring-progress.long-break { stroke: #8e44ad; }
 
 .timer-display {
   position: absolute;
-  inset: 0;
+  inset: 13px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.timer-display:hover,
+.timer-display:focus-visible {
+  background: #ff7a6b;
+  color: white;
+  box-shadow: 0 0 0 6px rgba(255,122,107,0.12);
+}
+.timer-display:hover .time-label,
+.timer-display:focus-visible .time-label {
+  color: rgba(255,255,255,0.88);
+}
+.timer-display:focus-visible {
+  outline: 3px solid var(--tomato);
+  outline-offset: 3px;
 }
 .time-text {
   font-size: 52px;
@@ -416,9 +536,33 @@ body {
   padding: 12px 16px;
 }
 .btn-ghost:hover { color: var(--text); background: var(--chip-bg); }
+.btn.btn-round {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--tomato);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--tomato);
+  justify-content: center;
+  flex: 0 0 44px;
+}
+.btn.btn-round:hover {
+  border-color: var(--tomato-dark);
+  background: rgba(229,83,61,0.08);
+  color: var(--tomato-dark);
+}
+.btn.btn-round:focus-visible {
+  outline: 3px solid rgba(229,83,61,0.24);
+  outline-offset: 3px;
+}
 
 /* ===== Stats Card ===== */
 .stats-card {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -430,6 +574,11 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.stats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .stats-overview {
   display: flex;
@@ -514,6 +663,10 @@ body {
 
 /* ===== Task Card ===== */
 .task-card {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -687,32 +840,251 @@ body {
   font-family: var(--font);
   box-shadow: 0 8px 32px rgba(0,0,0,0.2);
   z-index: 999;
-  transition: transform 0.3s ease;
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.3s ease, opacity 0.2s ease, visibility 0.3s;
   pointer-events: none;
 }
-.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  visibility: visible;
+}
 
 /* ===== Install banner ===== */
 .install-banner {
-  display: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
   background: var(--tomato);
   color: white;
   border-radius: var(--radius-sm);
   padding: 14px 18px;
+  font-family: var(--font);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  box-shadow: 0 4px 12px rgba(229,83,61,0.18);
   transition: all 0.15s;
 }
 .install-banner:hover { background: var(--tomato-dark); }
-.install-banner.show { display: block; animation: slideIn 0.3s ease; }
+.install-banner.show { display: flex; animation: slideIn 0.3s ease; }
+.install-banner[hidden] { display: none; }
+.install-banner:focus-visible {
+  outline: 3px solid rgba(229,83,61,0.32);
+  outline-offset: 3px;
+}
 
-/* ===== Collapse ===== */
-.stats-toggle {
+/* ===== Install guide dialog ===== */
+.install-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: min(640px, calc(100vh - 32px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow: auto;
+}
+.install-dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(3px);
+}
+.install-dialog[open] {
+  animation: dialogIn 0.22s ease-out;
+}
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.install-dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.install-dialog-header h2 { font-size: 18px; }
+.install-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+}
+.install-dialog-body > p {
+  color: var(--text-light);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 22px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.install-steps li::marker {
+  color: var(--tomato);
+  font-weight: 700;
+}
+.install-note {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text-light);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ===== Quick duration dialog ===== */
+.duration-dialog {
+  width: min(390px, calc(100% - 28px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+.duration-dialog::backdrop {
+  background: rgba(0,0,0,0.18);
+  backdrop-filter: blur(2px);
+}
+.duration-dialog[open] {
+  animation: dialogIn 0.22s ease-out;
+}
+.duration-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.duration-dialog-header h2 {
+  font-size: 18px;
+}
+.duration-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 22px 22px;
+}
+.duration-dialog-intro {
+  color: var(--text-light);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.duration-control {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.duration-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.duration-control-value {
+  color: var(--tomato);
+  font-variant-numeric: tabular-nums;
+}
+.duration-range {
+  --range-progress: 40%;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.duration-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--tomato) 0 var(--range-progress),
+    var(--border) var(--range-progress) 100%
+  );
+}
+.duration-range::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 3px solid var(--tomato);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 2px 7px rgba(0,0,0,0.16);
+}
+.duration-range::-moz-range-track {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border);
+}
+.duration-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tomato);
+}
+.duration-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 3px solid var(--tomato);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 2px 7px rgba(0,0,0,0.16);
+}
+.duration-range:focus-visible {
+  outline: 2px solid rgba(229,83,61,0.4);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+.duration-dialog-note {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text-light);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.duration-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.duration-dialog-actions .btn {
+  padding: 11px 20px;
+}
+
+/* ===== Collapse ===== */
+.stats-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+  text-align: left;
   cursor: pointer;
 }
 .stats-toggle .arrow {
@@ -723,16 +1095,51 @@ body {
 .stats-collapsed .stats-body { display: none; }
 .stats-collapsed .arrow { transform: rotate(-90deg); }
 
+@media (max-width: 760px) {
+  .app { max-width: 620px; }
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .timer-card, .stats-card, .task-card {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .timer-card {
+    min-height: 0;
+    padding: 28px 22px 24px;
+  }
+  .task-list { max-height: 340px; }
+}
+
 @media (max-width: 400px) {
+  body { padding: 14px 12px; }
+  .app { gap: 14px; padding-bottom: 12px; }
+  .header { padding-top: 8px; }
+  .header h1 { font-size: 25px; }
+  .dashboard { gap: 14px; }
+  .timer-card { padding: 24px 14px 20px; }
   .timer-ring-wrap { width: 200px; height: 200px; }
   .time-text { font-size: 42px; }
-  .btn { padding: 10px 20px; font-size: 14px; }
+  .btn { padding: 10px 18px; font-size: 14px; }
   .mode-tab { padding: 7px 12px; font-size: 12px; }
+  .stats-card, .task-card { padding: 18px; }
+  .stats-overview { gap: 8px; }
+  .stat-tile { padding: 12px 8px; }
   .stat-tile .stat-num { font-size: 22px; }
+  .task-input-row .btn-add { padding: 10px 14px; }
+  .install-banner { padding: 13px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-glow { transition-duration: 0.05s; }
+  .ambient-particle { display: none; }
 }
 </style>
 </head>
 <body>
+
+<div class="ambient-layer" id="ambientLayer" aria-hidden="true"></div>
 
 <div class="app">
   <!-- Header -->
@@ -741,16 +1148,18 @@ body {
       <h1>🍅 番茄钟</h1>
       <button class="btn-settings" id="btnSettings" title="设置" aria-label="设置">⚙️</button>
     </header>
-    <p class="subtitle" id="headerSubtitle">专注 25 分钟 · 休息 5 分钟</p>
+    <p class="subtitle" id="headerSubtitle">每一次专注，都是向更好的自己靠近。</p>
   </div>
 
   <!-- Install banner -->
-  <div class="install-banner" id="installBanner" title="安装到桌面">
+  <button type="button" class="install-banner show" id="installBanner" title="安装到桌面" aria-haspopup="dialog">
     📲 点击安装到桌面，离线也能用
-  </div>
+  </button>
 
+  <main class="dashboard" aria-label="番茄钟工作区">
   <!-- Timer -->
-  <section class="timer-card">
+  <section class="timer-card" aria-labelledby="timerTitle">
+    <h2 class="timer-kicker" id="timerTitle">点击开始专注</h2>
     <div class="mode-tabs" id="modeTabs">
       <button class="mode-tab work active" data-mode="work">🎯 专注</button>
       <button class="mode-tab break" data-mode="break">☕ 短休</button>
@@ -758,33 +1167,36 @@ body {
     </div>
 
     <div class="timer-ring-wrap">
-      <svg class="timer-ring" viewBox="0 0 200 200">
+      <svg class="timer-ring" viewBox="0 0 200 200" aria-hidden="true">
         <circle class="ring-bg" cx="100" cy="100" r="92"/>
         <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="92"
-                stroke-dasharray="578.053" stroke-dashoffset="0"/>
+                pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="0"/>
       </svg>
-      <div class="timer-display">
+      <button type="button" class="timer-display" id="timerCore" aria-label="快捷设置倒计时时长"
+              aria-haspopup="dialog" aria-controls="quickDurationDialog" title="快捷设置时长">
         <span class="time-text" id="timeDisplay">25:00</span>
         <span class="time-label" id="timeLabel">准备开始</span>
-      </div>
+      </button>
     </div>
 
     <p class="session-count">今日完成 <span id="sessionCount">0</span> 个番茄 · 第 <span id="cycleCount">1</span>/<span id="cycleTotal">4</span> 轮</p>
 
     <div class="btn-row">
-      <button class="btn btn-ghost" id="btnReset" title="重置">↺</button>
+      <button class="btn btn-ghost btn-round" id="btnReset" title="重置" aria-label="重置">↺</button>
       <button class="btn btn-primary" id="btnStart">▶ 开始</button>
-      <button class="btn btn-ghost" id="btnSkip" title="跳过">⏭</button>
+      <button class="btn btn-ghost btn-round" id="btnSkip" title="下一轮" aria-label="下一轮">⏭</button>
     </div>
   </section>
 
   <!-- Stats -->
   <section class="stats-card" id="statsCard">
-    <div class="stats-toggle" id="statsToggle">
-      <h2>📊 统计</h2>
-      <span class="arrow">▼</span>
-    </div>
-    <div class="stats-body">
+    <h2>
+      <button type="button" class="stats-toggle" id="statsToggle" aria-expanded="true" aria-controls="statsBody">
+        <span>📊 统计次数</span>
+        <span class="arrow" aria-hidden="true">▼</span>
+      </button>
+    </h2>
+    <div class="stats-body" id="statsBody">
       <div class="stats-overview">
         <div class="stat-tile">
           <div class="stat-num" id="statSessions">0</div>
@@ -822,7 +1234,53 @@ body {
       <button class="btn-clear" id="btnClear">清空记录</button>
     </div>
   </section>
+  </main>
 </div>
+
+<dialog class="duration-dialog" id="quickDurationDialog"
+        aria-labelledby="quickDurationTitle"
+        aria-describedby="quickDurationIntro quickDurationNote">
+  <div class="duration-dialog-header">
+    <h2 id="quickDurationTitle">快捷设置时长</h2>
+    <button type="button" class="modal-close" id="btnQuickDurationClose" aria-label="关闭快捷时长设置">✕</button>
+  </div>
+  <div class="duration-dialog-body">
+    <p class="duration-dialog-intro" id="quickDurationIntro">以 1 分钟为步长拖动滑块，精确选择下一轮倒计时的时长。</p>
+
+    <label class="duration-control">
+      <span class="duration-control-head">
+        <span>🎯 专注</span>
+        <span class="duration-control-value" id="quickWorkValue">25 分钟</span>
+      </span>
+      <input class="duration-range" id="quickWork" type="range" min="1" max="120" step="1"
+             value="25" aria-label="专注时长">
+    </label>
+
+    <label class="duration-control">
+      <span class="duration-control-head">
+        <span>☕ 短休</span>
+        <span class="duration-control-value" id="quickBreakValue">5 分钟</span>
+      </span>
+      <input class="duration-range" id="quickBreak" type="range" min="1" max="60" step="1"
+             value="5" aria-label="短休时长">
+    </label>
+
+    <label class="duration-control">
+      <span class="duration-control-head">
+        <span>🌴 长休</span>
+        <span class="duration-control-value" id="quickLongBreakValue">15 分钟</span>
+      </span>
+      <input class="duration-range" id="quickLongBreak" type="range" min="1" max="120" step="1"
+             value="15" aria-label="长休时长">
+    </label>
+
+    <p class="duration-dialog-note" id="quickDurationNote">确认后会立即更新当前计时时长。</p>
+    <div class="duration-dialog-actions">
+      <button type="button" class="btn btn-ghost" id="btnQuickDurationCancel">取消</button>
+      <button type="button" class="btn btn-primary" id="btnQuickDurationConfirm">确认</button>
+    </div>
+  </div>
+</dialog>
 
 <!-- Settings Modal -->
 <div class="modal-overlay" id="settingsModal">
@@ -831,30 +1289,6 @@ body {
     <div class="modal-header">
       <h2>⚙️ 设置</h2>
       <button class="modal-close" id="btnModalClose">✕</button>
-    </div>
-
-    <div class="setting-group">
-      <div class="setting-group-label">⏱ 时长设置</div>
-      <div class="setting-row">
-        <label>🎯 专注时长</label>
-        <input type="range" id="setWork" min="5" max="90" step="5" value="25">
-        <span class="setting-value" id="setWorkVal">25 分钟</span>
-      </div>
-      <div class="setting-row">
-        <label>☕ 短休时长</label>
-        <input type="range" id="setBreak" min="1" max="15" step="1" value="5">
-        <span class="setting-value" id="setBreakVal">5 分钟</span>
-      </div>
-      <div class="setting-row">
-        <label>🌴 长休时长</label>
-        <input type="range" id="setLongBreak" min="10" max="30" step="5" value="15">
-        <span class="setting-value" id="setLongBreakVal">15 分钟</span>
-      </div>
-      <div class="setting-row">
-        <label>🔄 长休间隔</label>
-        <input type="range" id="setInterval" min="2" max="6" step="1" value="4">
-        <span class="setting-value" id="setIntervalVal">4 个番茄</span>
-      </div>
     </div>
 
     <div class="setting-group">
@@ -896,41 +1330,273 @@ body {
   </div>
 </div>
 
+<dialog class="install-dialog" id="installHelpDialog" aria-labelledby="installHelpTitle" aria-describedby="installHelpIntro">
+  <div class="install-dialog-header">
+    <h2 id="installHelpTitle">把番茄钟放到桌面</h2>
+    <button type="button" class="modal-close" id="btnInstallHelpClose" aria-label="关闭安装说明">✕</button>
+  </div>
+  <div class="install-dialog-body">
+    <p id="installHelpIntro">当前浏览器没有允许自动弹出安装窗口，可以按下面的方式手动添加。</p>
+    <ol class="install-steps" id="installHelpSteps"></ol>
+    <p class="install-note">安装后即使离线，也可以继续使用计时、统计和完成记录。</p>
+    <button type="button" class="btn btn-primary" id="btnInstallHelpDone">知道了</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast"></div>
 
 <script>
 // ==================== PWA ====================
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js').catch((error) => {
+    console.warn('Service Worker 注册失败：', error);
+  });
 }
 
 let deferredPrompt = null;
 const installBanner = document.getElementById('installBanner');
+const installHelpDialog = document.getElementById('installHelpDialog');
+const installHelpIntro = document.getElementById('installHelpIntro');
+const installHelpSteps = document.getElementById('installHelpSteps');
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true;
+
+function getInstallInstructions() {
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua);
+
+  if (isIOS) {
+    return {
+      intro: '在 iPhone 或 iPad 上，可以通过 Safari 的分享菜单把它添加到主屏幕。',
+      steps: [
+        '点击浏览器底部的“分享”按钮。',
+        '在菜单中向下找到并选择“添加到主屏幕”。',
+        '点击右上角的“添加”，即可从桌面打开番茄钟。'
+      ]
+    };
+  }
+
+  if (isSafari) {
+    return {
+      intro: 'Safari 不支持网页主动弹出安装窗口，可以通过分享菜单手动添加。',
+      steps: [
+        '点击 Safari 工具栏中的“分享”按钮。',
+        '选择“添加到程序坞”或“添加到主屏幕”。',
+        '确认名称后完成添加。'
+      ]
+    };
+  }
+
+  return {
+    intro: '当前浏览器没有提供自动安装窗口，可以从浏览器菜单手动安装或添加到桌面。',
+    steps: [
+      '打开浏览器右上角的菜单。',
+      '选择“安装番茄钟”“安装应用”或“添加到主屏幕”。',
+      '如果暂时没有看到该选项，请使用 Chrome 或 Edge 通过 localhost 或 HTTPS 地址打开此页面后重试。'
+    ]
+  };
+}
+
+function openInstallHelp() {
+  const guide = getInstallInstructions();
+  const steps = guide.steps.map((text) => {
+    const item = document.createElement('li');
+    item.textContent = text;
+    return item;
+  });
+
+  installHelpIntro.textContent = guide.intro;
+  installHelpSteps.replaceChildren(...steps);
+
+  if (typeof installHelpDialog.showModal === 'function') {
+    if (!installHelpDialog.open) installHelpDialog.showModal();
+  } else {
+    alert(`${guide.intro}\n\n${guide.steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}`);
+  }
+}
+
+function closeInstallHelp() {
+  if (installHelpDialog.open) installHelpDialog.close();
+}
+
+if (isStandalone) {
+  installBanner.hidden = true;
+} else {
+  installBanner.hidden = false;
+  installBanner.classList.add('show');
+}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
+  installBanner.hidden = false;
   installBanner.classList.add('show');
+  installBanner.textContent = '📲 点击安装到桌面，离线也能用';
 });
 
 installBanner.addEventListener('click', async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
-  if (outcome === 'accepted') {
-    installBanner.classList.remove('show');
-    deferredPrompt = null;
+  if (!deferredPrompt) {
+    openInstallHelp();
+    return;
+  }
+
+  const promptEvent = deferredPrompt;
+  deferredPrompt = null;
+  installBanner.disabled = true;
+  installBanner.textContent = '正在打开安装提示…';
+
+  try {
+    promptEvent.prompt();
+    const { outcome } = await promptEvent.userChoice;
+    if (outcome === 'accepted') {
+      installBanner.hidden = true;
+      installBanner.classList.remove('show');
+    } else {
+      installBanner.textContent = '📲 点击查看手动安装方法';
+    }
+  } catch (error) {
+    console.warn('安装提示未能打开：', error);
+    installBanner.textContent = '📲 点击查看手动安装方法';
+    openInstallHelp();
+  } finally {
+    installBanner.disabled = false;
   }
 });
 
 window.addEventListener('appinstalled', () => {
+  installBanner.hidden = true;
   installBanner.classList.remove('show');
   deferredPrompt = null;
+  showToast('✅ 番茄钟已安装到桌面');
 });
 
-// ==================== Constants ====================
-const CIRCUMFERENCE = 2 * Math.PI * 92;
+document.getElementById('btnInstallHelpClose').addEventListener('click', closeInstallHelp);
+document.getElementById('btnInstallHelpDone').addEventListener('click', closeInstallHelp);
+installHelpDialog.addEventListener('click', (event) => {
+  if (event.target === installHelpDialog) closeInstallHelp();
+});
 
+// ==================== Background pointer glow ====================
+const ambientLayer = document.getElementById('ambientLayer');
+const ambientMain = document.createElement('div');
+const ambientTrailOne = document.createElement('div');
+const ambientTrailTwo = document.createElement('div');
+ambientMain.className = 'ambient-glow';
+ambientTrailOne.className = 'ambient-glow trail-one';
+ambientTrailTwo.className = 'ambient-glow trail-two';
+ambientLayer.append(ambientMain, ambientTrailOne, ambientTrailTwo);
+
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+let ambientFrame = null;
+let ambientPointer = null;
+let previousAmbientPoint = null;
+let lastCrumbAt = 0;
+
+function isBlankAmbientTarget(target) {
+  if (!(target instanceof Element)) return true;
+  return !target.closest(`
+    .timer-card,
+    .stats-card,
+    .task-card,
+    .btn-settings,
+    .install-banner,
+    .modal-overlay,
+    .install-dialog,
+    .duration-dialog,
+    .toast
+  `);
+}
+
+function positionAmbientGlow(element, x, y, size) {
+  element.style.transform = `translate3d(${x - size / 2}px, ${y - size / 2}px, 0)`;
+}
+
+function hideAmbientGlow() {
+  if (ambientFrame) cancelAnimationFrame(ambientFrame);
+  ambientFrame = null;
+  ambientPointer = null;
+  ambientMain.classList.remove('active');
+  ambientTrailOne.classList.remove('active');
+  ambientTrailTwo.classList.remove('active');
+  previousAmbientPoint = null;
+}
+
+function spawnAmbientCrumb(x, y) {
+  if (reducedMotionQuery.matches) return;
+
+  const crumb = document.createElement('span');
+  const size = 4 + Math.random() * 4;
+  const burstAngle = Math.random() * Math.PI * 2;
+  const burstRadius = 20 + Math.random() * 20;
+  const outwardDistance = 7 + Math.random() * 15;
+  const scatterAngle = burstAngle + (Math.random() - 0.5) * 0.8;
+
+  crumb.className = 'ambient-particle';
+  crumb.style.left = `${x + Math.cos(burstAngle) * burstRadius}px`;
+  crumb.style.top = `${y + Math.sin(burstAngle) * burstRadius}px`;
+  crumb.style.setProperty('--particle-size', `${size.toFixed(1)}px`);
+  crumb.style.setProperty('--crumb-x', `${Math.cos(scatterAngle) * outwardDistance}px`);
+  crumb.style.setProperty('--crumb-y', `${Math.sin(scatterAngle) * outwardDistance}px`);
+  crumb.style.setProperty('--crumb-rotate', `${(Math.random() - 0.5) * 180}deg`);
+  crumb.addEventListener('animationend', () => crumb.remove(), { once: true });
+  ambientLayer.append(crumb);
+}
+
+function renderAmbientFrame() {
+  ambientFrame = null;
+  if (!ambientPointer) return;
+
+  const { x, y, time } = ambientPointer;
+  const previous = previousAmbientPoint;
+  const dx = previous ? x - previous.x : 0;
+  const dy = previous ? y - previous.y : 0;
+  const distance = Math.hypot(dx, dy);
+  const angle = distance > 0.5 ? Math.atan2(dy, dx) : 0;
+  const trailOneDistance = reducedMotionQuery.matches ? 0 : 18;
+  const trailTwoDistance = reducedMotionQuery.matches ? 0 : 36;
+
+  positionAmbientGlow(ambientMain, x, y, 240);
+  positionAmbientGlow(
+    ambientTrailOne,
+    x - Math.cos(angle) * trailOneDistance,
+    y - Math.sin(angle) * trailOneDistance,
+    170
+  );
+  positionAmbientGlow(
+    ambientTrailTwo,
+    x - Math.cos(angle) * trailTwoDistance,
+    y - Math.sin(angle) * trailTwoDistance,
+    120
+  );
+
+  ambientMain.classList.add('active');
+  ambientTrailOne.classList.toggle('active', !reducedMotionQuery.matches);
+  ambientTrailTwo.classList.toggle('active', !reducedMotionQuery.matches);
+
+  if (!reducedMotionQuery.matches && distance > 2 && time - lastCrumbAt > 34) {
+    spawnAmbientCrumb(x, y);
+    spawnAmbientCrumb(x, y);
+    lastCrumbAt = time;
+  }
+
+  previousAmbientPoint = { x, y };
+}
+
+document.addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse' || !isBlankAmbientTarget(event.target)) {
+    hideAmbientGlow();
+    return;
+  }
+
+  ambientPointer = { x: event.clientX, y: event.clientY, time: performance.now() };
+  if (!ambientFrame) ambientFrame = requestAnimationFrame(renderAmbientFrame);
+}, { passive: true });
+
+document.addEventListener('pointerleave', hideAmbientGlow);
+window.addEventListener('blur', hideAmbientGlow);
+
+// ==================== Constants ====================
 const EVENT_TYPES = [
   { id: 'code',     emoji: '💻', name: '编程', color: '#3b82f6' },
   { id: 'read',     emoji: '📖', name: '阅读', color: '#f59e0b' },
@@ -954,10 +1620,14 @@ const DEFAULT_SETTINGS = {
   theme: 'auto',
 };
 
+const RING_PROGRESS_LENGTH = 100;
+const HEADER_MOTIVATION = '每一次专注，都是向更好的自己靠近。';
+
 // ==================== DOM refs ====================
 const timeDisplay = document.getElementById('timeDisplay');
 const timeLabel = document.getElementById('timeLabel');
 const ringProgress = document.getElementById('ringProgress');
+const timerCore = document.getElementById('timerCore');
 const sessionCountEl = document.getElementById('sessionCount');
 const cycleCountEl = document.getElementById('cycleCount');
 const cycleTotalEl = document.getElementById('cycleTotal');
@@ -978,6 +1648,18 @@ const statsToggle = document.getElementById('statsToggle');
 const weekChart = document.getElementById('weekChart');
 const typeDist = document.getElementById('typeDist');
 const settingsModal = document.getElementById('settingsModal');
+const quickDurationDialog = document.getElementById('quickDurationDialog');
+const quickDurationNote = document.getElementById('quickDurationNote');
+const quickDurationInputs = {
+  work: document.getElementById('quickWork'),
+  break: document.getElementById('quickBreak'),
+  longBreak: document.getElementById('quickLongBreak'),
+};
+const quickDurationValues = {
+  work: document.getElementById('quickWorkValue'),
+  break: document.getElementById('quickBreakValue'),
+  longBreak: document.getElementById('quickLongBreakValue'),
+};
 
 // ==================== Settings ====================
 function loadSettings() {
@@ -1064,9 +1746,10 @@ function formatTime(s) {
 
 function updateDisplay() {
   timeDisplay.textContent = formatTime(remaining);
-  const total = getModeSeconds(mode);
-  const fraction = remaining / total;
-  ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - fraction);
+  const total = totalSeconds || getModeSeconds(mode);
+  const fraction = total > 0 ? Math.min(1, Math.max(0, remaining / total)) : 0;
+  ringProgress.style.strokeDashoffset = String(RING_PROGRESS_LENGTH * (1 - fraction));
+  ringProgress.style.opacity = fraction > 0 ? '1' : '0';
 
   // Update document title
   const label = mode === 'work' ? '专注' : mode === 'longBreak' ? '长休' : '休息';
@@ -1074,10 +1757,6 @@ function updateDisplay() {
 }
 
 function updateModeUI() {
-  ringProgress.classList.remove('break', 'long-break');
-  if (mode === 'break') ringProgress.classList.add('break');
-  if (mode === 'longBreak') ringProgress.classList.add('long-break');
-
   modeTabs.querySelectorAll('.mode-tab').forEach(tab => {
     const isActive = tab.dataset.mode === mode;
     tab.classList.toggle('active', isActive);
@@ -1115,10 +1794,7 @@ function stopTimer() {
 }
 
 function updateHeaderSubtitle() {
-  const w = settings.workDuration;
-  const b = settings.breakDuration;
-  const lb = settings.longBreakDuration;
-  headerSubtitle.textContent = `专注 ${w} 分钟 · 短休 ${b} 分钟 · 长休 ${lb} 分钟`;
+  headerSubtitle.textContent = HEADER_MOTIVATION;
 }
 
 function updateCycleDisplay() {
@@ -1419,17 +2095,77 @@ function renderTypeChips() {
   });
 }
 
+// ==================== Quick duration ====================
+const DURATION_SETTING_KEYS = {
+  work: 'workDuration',
+  break: 'breakDuration',
+  longBreak: 'longBreakDuration',
+};
+
+function setQuickDurationValue(key, duration) {
+  const input = quickDurationInputs[key];
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const nextValue = Number.isFinite(duration)
+    ? Math.round(duration)
+    : Number(input.value);
+  input.value = String(Math.min(max, Math.max(min, nextValue)));
+}
+
+function updateQuickDurationRange(key) {
+  const input = quickDurationInputs[key];
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const value = input.valueAsNumber;
+  const progress = max > min ? ((value - min) / (max - min)) * 100 : 0;
+
+  input.style.setProperty('--range-progress', `${progress}%`);
+  input.setAttribute('aria-valuetext', `${value} 分钟`);
+  quickDurationValues[key].textContent = `${value} 分钟`;
+}
+
+function syncQuickDurationDialog() {
+  Object.entries(DURATION_SETTING_KEYS).forEach(([key, settingKey]) => {
+    setQuickDurationValue(key, Number(settings[settingKey]));
+    updateQuickDurationRange(key);
+  });
+  quickDurationNote.textContent = running
+    ? '当前计时会继续，新时长将在下一轮或重置后生效。'
+    : '确认后会立即更新当前计时时长。';
+}
+
+function openQuickDurationDialog() {
+  syncQuickDurationDialog();
+  hideAmbientGlow();
+  quickDurationDialog.showModal();
+  requestAnimationFrame(() => quickDurationInputs.work.focus());
+}
+
+function closeQuickDurationDialog() {
+  if (quickDurationDialog.open) quickDurationDialog.close();
+}
+
+function applyQuickDurationSettings() {
+  Object.entries(DURATION_SETTING_KEYS).forEach(([key, settingKey]) => {
+    settings[settingKey] = quickDurationInputs[key].valueAsNumber;
+  });
+
+  saveSettings(settings);
+  updateHeaderSubtitle();
+
+  if (!running) {
+    totalSeconds = getModeSeconds(mode);
+    remaining = totalSeconds;
+    updateDisplay();
+  }
+
+  closeQuickDurationDialog();
+  showToast('✅ 时长设置已更新');
+}
+
 // ==================== Settings Modal ====================
 function openSettings() {
   // Sync UI from current settings
-  document.getElementById('setWork').value = settings.workDuration;
-  document.getElementById('setWorkVal').textContent = settings.workDuration + ' 分钟';
-  document.getElementById('setBreak').value = settings.breakDuration;
-  document.getElementById('setBreakVal').textContent = settings.breakDuration + ' 分钟';
-  document.getElementById('setLongBreak').value = settings.longBreakDuration;
-  document.getElementById('setLongBreakVal').textContent = settings.longBreakDuration + ' 分钟';
-  document.getElementById('setInterval').value = settings.longBreakInterval;
-  document.getElementById('setIntervalVal').textContent = settings.longBreakInterval + ' 个番茄';
   document.getElementById('setAutoStart').checked = settings.autoStart;
   document.getElementById('setSound').checked = settings.soundEnabled;
   document.getElementById('setNotify').checked = settings.notificationsEnabled;
@@ -1448,10 +2184,6 @@ function closeSettings() {
 }
 
 function applySettings() {
-  settings.workDuration = parseInt(document.getElementById('setWork').value);
-  settings.breakDuration = parseInt(document.getElementById('setBreak').value);
-  settings.longBreakDuration = parseInt(document.getElementById('setLongBreak').value);
-  settings.longBreakInterval = parseInt(document.getElementById('setInterval').value);
   settings.autoStart = document.getElementById('setAutoStart').checked;
   settings.soundEnabled = document.getElementById('setSound').checked;
   settings.notificationsEnabled = document.getElementById('setNotify').checked;
@@ -1462,13 +2194,6 @@ function applySettings() {
   saveSettings(settings);
   applyTheme();
   updateHeaderSubtitle();
-
-  // Reset timer with new durations if not running
-  if (!running) {
-    totalSeconds = getModeSeconds(mode);
-    remaining = totalSeconds;
-    updateDisplay();
-  }
 
   // Update cycle display
   updateCycleDisplay();
@@ -1533,6 +2258,7 @@ btnStart.addEventListener('click', () => {
 
 btnReset.addEventListener('click', () => {
   stopTimer();
+  totalSeconds = getModeSeconds(mode);
   remaining = totalSeconds;
   updateDisplay();
   document.title = '🍅 番茄钟';
@@ -1579,25 +2305,23 @@ taskInput.addEventListener('keydown', (e) => {
 
 btnClear.addEventListener('click', clearTasks);
 
+// Quick duration dialog
+timerCore.addEventListener('click', openQuickDurationDialog);
+Object.entries(quickDurationInputs).forEach(([key, input]) => {
+  input.addEventListener('input', () => updateQuickDurationRange(key));
+});
+document.getElementById('btnQuickDurationClose').addEventListener('click', closeQuickDurationDialog);
+document.getElementById('btnQuickDurationCancel').addEventListener('click', closeQuickDurationDialog);
+document.getElementById('btnQuickDurationConfirm').addEventListener('click', applyQuickDurationSettings);
+quickDurationDialog.addEventListener('click', (event) => {
+  if (event.target === quickDurationDialog) closeQuickDurationDialog();
+});
+
 // Settings modal
 document.getElementById('btnSettings').addEventListener('click', openSettings);
 document.getElementById('btnModalClose').addEventListener('click', closeSettings);
 settingsModal.addEventListener('click', (e) => {
   if (e.target === settingsModal) closeSettings();
-});
-
-// Settings sliders live update
-document.getElementById('setWork').addEventListener('input', function() {
-  document.getElementById('setWorkVal').textContent = this.value + ' 分钟';
-});
-document.getElementById('setBreak').addEventListener('input', function() {
-  document.getElementById('setBreakVal').textContent = this.value + ' 分钟';
-});
-document.getElementById('setLongBreak').addEventListener('input', function() {
-  document.getElementById('setLongBreakVal').textContent = this.value + ' 分钟';
-});
-document.getElementById('setInterval').addEventListener('input', function() {
-  document.getElementById('setIntervalVal').textContent = this.value + ' 个番茄';
 });
 
 // Theme options
@@ -1615,23 +2339,35 @@ document.getElementById('setNotify').addEventListener('change', function() {
 
 // Stats collapse
 statsToggle.addEventListener('click', () => {
-  statsCard.classList.toggle('stats-collapsed');
+  const isCollapsed = statsCard.classList.toggle('stats-collapsed');
+  statsToggle.setAttribute('aria-expanded', String(!isCollapsed));
 });
 
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Escape') {
+    if (quickDurationDialog.open) return;
+    if (settingsModal.classList.contains('open')) {
+      closeSettings();
+      return;
+    }
+  }
+
+  const target = e.target;
+  if (quickDurationDialog.open || settingsModal.classList.contains('open')) return;
+  if (target instanceof Element
+      && target.closest('input, textarea, select, button, [contenteditable="true"]')) {
+    return;
+  }
+
   if (e.code === 'Space') {
     e.preventDefault();
     btnStart.click();
   }
-  if (e.code === 'Escape') {
-    if (settingsModal.classList.contains('open')) closeSettings();
-  }
 });
 
 // ==================== Init ====================
-ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+ringProgress.style.strokeDasharray = `${RING_PROGRESS_LENGTH} ${RING_PROGRESS_LENGTH}`;
 ringProgress.style.strokeDashoffset = '0';
 updateDisplay();
 renderTasks();
